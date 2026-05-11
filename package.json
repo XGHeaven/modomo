@@ -1,0 +1,22 @@
+{
+  "name": "@modomo/monorepo",
+  "private": true,
+  "module": "lib/index.ts",
+  "type": "module",
+  "packageManager": "pnpm@9.9.0",
+  "scripts": {
+    "build": "pnpm --filter @modomo/core run build && pnpm --filter @modomo/frontend run build && pnpm --filter @modomo/cli run build && pnpm --filter @modomo/cli run build:frontend-assets",
+    "typecheck": "pnpm exec tsc -b",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm run build && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.31.0",
+    "eslint": "^9.39.4",
+    "neostandard": "^0.13.0",
+    "typescript": "^5.0.0"
+  }
+}

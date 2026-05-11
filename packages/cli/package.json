@@ -1,0 +1,46 @@
+{
+  "name": "@modomo/cli",
+  "version": "0.1.0",
+  "description": "",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "bin",
+    "dist",
+    "assets"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc",
+    "build:frontend-assets": "rm -rf assets/frontend && mkdir -p assets/frontend && cp -R ../../apps/frontend/dist/. assets/frontend/"
+  },
+  "bin": {
+    "modomo": "./bin/modomo.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@inquirer/prompts": "^3.2.0",
+    "@modomo/core": "workspace:*",
+    "cli-progress": "^3.12.0",
+    "inquirer": "^9.2.11",
+    "ora": "^7.0.1",
+    "os-locale": "^8.0.0",
+    "yargs": "^17.7.2"
+  },
+  "devDependencies": {
+    "@types/cli-progress": "^3.11.6",
+    "@types/inquirer": "^9.0.6",
+    "@types/yargs": "^17.0.29"
+  }
+}

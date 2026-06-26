@@ -159,17 +159,6 @@ Hub 层（`Hub`）可暴露 `resolveDownloadPlan(ref, options)`，内部组合�
 
 - `ModelFile`、`HubFile`（`type.ts`）偏运行态与安装检测；**解析阶段**优先产出 `ResolvedModel` / `DownloadPlan`，再映射为内部 `ModelFile` 或存储元数据（`info.json`），避免把解析逻辑绑死在旧字段上。
 
-## 冒烟验证（非正式单测）
-
-仓库内脚本 **`scripts/model-resolve-smoke.mjs`** 对下列公开数据做拉取与简化解析断言（需网络，逻辑与本文档默认规则对齐，不等价于完整 `DownloadPlan` 实现）：
-
-- Civitai：`model-versions/128713`（DreamShaper Checkpoint）、`135867`（LoRA）
-- HF：`tiiuae/falcon-7b`（2 分片 `model-*-of-*.safetensors` + `model.safetensors.index.json`）
-- HF：`latent-consistency/lcm-lora-sdxl`（单 LoRA 权重）
-- HF：`stable-diffusion-v1-5/stable-diffusion-v1-5`（整库 + `v1-5-pruned-emaonly.safetensors`）
-
-运行：`node scripts/model-resolve-smoke.mjs`
-
 ## 相关文档
 
 - 整体分层：`spec/overall-architecture.md`

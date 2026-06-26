@@ -5,8 +5,8 @@
   "type": "module",
   "packageManager": "pnpm@9.9.0",
   "scripts": {
-    "build": "pnpm --filter @modomo/core run build && pnpm --filter @modomo/frontend run build && pnpm --filter @modomo/cli run build && pnpm --filter @modomo/cli run build:frontend-assets",
-    "typecheck": "pnpm exec tsc -b",
+    "build": "pnpm -r run build && pnpm --filter @modomo/cli run build:frontend-assets",
+    "typecheck": "pnpm --filter @modomo/core run typecheck && pnpm --filter @modomo/frontend run typecheck && pnpm --filter @modomo/cli run typecheck",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "changeset": "changeset",

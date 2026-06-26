@@ -43,6 +43,12 @@ pnpm --filter @modomo/cli run build
 pnpm --filter @modomo/frontend run build
 ```
 
+前端 `build` 只负责生成 Vite 静态产物，不执行 TypeScript 类型检查。类型检查使用单独命令：
+
+```bash
+pnpm --filter @modomo/frontend run typecheck
+```
+
 本地调试 Web UI：
 
 ```bash
@@ -70,6 +76,8 @@ pnpm run build
 ```bash
 pnpm run typecheck
 ```
+
+CI 会在 PR 与 release workflow 中分别执行 `typecheck`、`lint` 和 `build`。发布构建仍由根目录 `pnpm run build` 负责生成前端产物并复制到 CLI 包。
 
 Lint：
 

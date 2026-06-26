@@ -600,80 +600,80 @@ function ModelSection ({
         onSubmit={onInspect}
       />
       <div className='grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]'>
-      <Card>
-        <CardHeader className='flex flex-col gap-3 md:flex-row md:items-start md:justify-between'>
-          <div>
-            <CardTitle>{info.name}</CardTitle>
-            <CardDescription>{info.id}</CardDescription>
-          </div>
-          <div className='flex flex-wrap items-center gap-2'>
-            <Badge variant='outline'>{info.hub === 'hf' ? 'Hugging Face' : 'Civitai'}</Badge>
-            <Button asChild variant='outline' size='sm'>
-              <a href={info.url} target='_blank' rel='noreferrer'>
-                <ExternalLink className='h-4 w-4' />
-                打开
-              </a>
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className='flex flex-col gap-4'>
-          <div className='grid gap-3 sm:grid-cols-3'>
-            <Metric label='总大小' value={formatBytes(info.totalBytes)} />
-            <Metric label='下载数' value={formatNumber(info.downloads)} />
-            <Metric label='喜欢数' value={formatNumber(info.likes)} />
-          </div>
+        <Card>
+          <CardHeader className='flex flex-col gap-3 md:flex-row md:items-start md:justify-between'>
+            <div>
+              <CardTitle>{info.name}</CardTitle>
+              <CardDescription>{info.id}</CardDescription>
+            </div>
+            <div className='flex flex-wrap items-center gap-2'>
+              <Badge variant='outline'>{info.hub === 'hf' ? 'Hugging Face' : 'Civitai'}</Badge>
+              <Button asChild variant='outline' size='sm'>
+                <a href={info.url} target='_blank' rel='noreferrer'>
+                  <ExternalLink className='h-4 w-4' />
+                  打开
+                </a>
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className='flex flex-col gap-4'>
+            <div className='grid gap-3 sm:grid-cols-3'>
+              <Metric label='总大小' value={formatBytes(info.totalBytes)} />
+              <Metric label='下载数' value={formatNumber(info.downloads)} />
+              <Metric label='喜欢数' value={formatNumber(info.likes)} />
+            </div>
 
-          <div className='flex flex-col gap-3'>
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <Tabs
-                value={selectedVersion?.id ?? ''}
-                onValueChange={onVersionChange}
-                items={info.versions.map((version) => ({ value: version.id, label: version.name }))}
+            <div className='flex flex-col gap-3'>
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <Tabs
+                  value={selectedVersion?.id ?? ''}
+                  onValueChange={onVersionChange}
+                  items={info.versions.map((version) => ({ value: version.id, label: version.name }))}
+                />
+                <div className='flex gap-2'>
+                  <Button type='button' variant='outline' size='sm' onClick={onSelectRecommended}>
+                    推荐
+                  </Button>
+                  <Button type='button' variant='outline' size='sm' onClick={onSelectAll}>
+                    全选
+                  </Button>
+                </div>
+              </div>
+
+              <FileTable
+                files={selectedVersion?.files ?? []}
+                selectedFileIds={selectedFileIds}
+                onToggleFile={onToggleFile}
               />
-              <div className='flex gap-2'>
-                <Button type='button' variant='outline' size='sm' onClick={onSelectRecommended}>
-                  推荐
-                </Button>
-                <Button type='button' variant='outline' size='sm' onClick={onSelectAll}>
-                  全选
-                </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>选择</CardTitle>
+            <CardDescription>{selectedVersion?.name ?? '-'}</CardDescription>
+          </CardHeader>
+          <CardContent className='flex flex-col gap-4'>
+            <div className='grid grid-cols-2 gap-3'>
+              <Metric label='文件' value={String(selectedVersion?.files.length ?? 0)} />
+              <Metric label='已选' value={String(selectedCount)} />
+            </div>
+            <div className='rounded-md border bg-muted/40 p-3 text-sm'>
+              <div className='mb-1 text-muted-foreground'>下载大小</div>
+              <div className='font-medium'>
+                {formatBytes((selectedVersion?.files ?? [])
+                  .filter((file) => selectedFileIds.has(file.id))
+                  .reduce((sum, file) => sum + (file.sizeBytes ?? 0), 0))}
               </div>
             </div>
-
-            <FileTable
-              files={selectedVersion?.files ?? []}
-              selectedFileIds={selectedFileIds}
-              onToggleFile={onToggleFile}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>选择</CardTitle>
-          <CardDescription>{selectedVersion?.name ?? '-'}</CardDescription>
-        </CardHeader>
-        <CardContent className='flex flex-col gap-4'>
-          <div className='grid grid-cols-2 gap-3'>
-            <Metric label='文件' value={String(selectedVersion?.files.length ?? 0)} />
-            <Metric label='已选' value={String(selectedCount)} />
-          </div>
-          <div className='rounded-md border bg-muted/40 p-3 text-sm'>
-            <div className='mb-1 text-muted-foreground'>下载大小</div>
-            <div className='font-medium'>
-              {formatBytes((selectedVersion?.files ?? [])
-                .filter((file) => selectedFileIds.has(file.id))
-                .reduce((sum, file) => sum + (file.sizeBytes ?? 0), 0))}
-            </div>
-          </div>
-          <Button type='button' onClick={onDownload} disabled={readonly || submitting || selectedCount === 0}>
-            {submitting ? <Loader2 className='h-4 w-4 animate-spin' /> : <Download className='h-4 w-4' />}
-            提交下载
-          </Button>
-          {readonly ? <p className='text-sm text-muted-foreground'>当前服务以只读模式运行。</p> : null}
-        </CardContent>
-      </Card>
+            <Button type='button' onClick={onDownload} disabled={readonly || submitting || selectedCount === 0}>
+              {submitting ? <Loader2 className='h-4 w-4 animate-spin' /> : <Download className='h-4 w-4' />}
+              提交下载
+            </Button>
+            {readonly ? <p className='text-sm text-muted-foreground'>当前服务以只读模式运行。</p> : null}
+          </CardContent>
+        </Card>
       </div>
     </div>
   )
@@ -921,39 +921,39 @@ function LibrarySection ({
                   const rowKey = `${model.hub}-${model.modelId}-${model.versionId}`
                   const removing = removingModelKey === rowKey
                   return (
-                  <TableRow key={rowKey}>
-                    <TableCell>
-                      <Badge variant='outline'>{model.hub === 'huggingface' ? 'Hugging Face' : 'Civitai'}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <button
-                        type='button'
-                        className='max-w-md truncate text-left font-medium text-primary underline-offset-4 hover:underline'
-                        title={model.modelId}
-                        onClick={() => setSelectedModel(model)}
-                      >
-                        {model.modelId}
-                      </button>
-                    </TableCell>
-                    <TableCell>{model.versionId}</TableCell>
-                    <TableCell className='text-right'>{model.fileCount}</TableCell>
-                    <TableCell className='text-right'>{formatBytes(model.sizeBytes)}</TableCell>
-                    <TableCell>{formatUpdatedAt(model.updatedAt)}</TableCell>
-                    <TableCell className='text-right'>
-                      <Button
-                        type='button'
-                        variant='ghost'
-                        size='icon'
-                        title='删除'
-                        disabled={readonly || removing || loading}
-                        onClick={() => onRemove(model)}
-                      >
-                        {removing
-                          ? <Loader2 className='h-4 w-4 animate-spin' />
-                          : <Trash2 className='h-4 w-4 text-destructive' />}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
+                    <TableRow key={rowKey}>
+                      <TableCell>
+                        <Badge variant='outline'>{model.hub === 'huggingface' ? 'Hugging Face' : 'Civitai'}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <button
+                          type='button'
+                          className='max-w-md truncate text-left font-medium text-primary underline-offset-4 hover:underline'
+                          title={model.modelId}
+                          onClick={() => setSelectedModel(model)}
+                        >
+                          {model.modelId}
+                        </button>
+                      </TableCell>
+                      <TableCell>{model.versionId}</TableCell>
+                      <TableCell className='text-right'>{model.fileCount}</TableCell>
+                      <TableCell className='text-right'>{formatBytes(model.sizeBytes)}</TableCell>
+                      <TableCell>{formatUpdatedAt(model.updatedAt)}</TableCell>
+                      <TableCell className='text-right'>
+                        <Button
+                          type='button'
+                          variant='ghost'
+                          size='icon'
+                          title='删除'
+                          disabled={readonly || removing || loading}
+                          onClick={() => onRemove(model)}
+                        >
+                          {removing
+                            ? <Loader2 className='h-4 w-4 animate-spin' />
+                            : <Trash2 className='h-4 w-4 text-destructive' />}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
                   )
                 })}
               </TableBody>

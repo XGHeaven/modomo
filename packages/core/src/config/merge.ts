@@ -14,6 +14,7 @@ function mergeDownload (base: DownloadUserConfig, over: DownloadUserConfig | und
   if (!over) return { ...base }
   return {
     engine: over.engine ?? base.engine,
+    proxy: over.proxy ?? base.proxy,
     aria2: mergeAria2(base.aria2, over.aria2),
   }
 }
@@ -49,6 +50,7 @@ export function mergeUserConfig (partial: unknown): ModomoUserConfig {
       engine:
         d.engine === 'builtin' || d.engine === 'aria2' ? d.engine : base.download!.engine,
     }
+    if (typeof d.proxy === 'string' && d.proxy.length > 0) over.proxy = d.proxy
     if (isPlainObject(d.aria2)) {
       const a = d.aria2 as Record<string, unknown>
       const aria2: Aria2RpcConfig = {}

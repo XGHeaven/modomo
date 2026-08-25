@@ -72,6 +72,10 @@ yargs(rawArgs)
           desc: t('downloadAllDesc'),
           type: 'boolean'
         })
+        .option('proxy', {
+          desc: t('downloadProxyDesc'),
+          type: 'string'
+        })
     },
     async argv => {
       const { normalizeDownloadSource, runDownloadCommand } = await import('./commands/download.js')
@@ -79,6 +83,7 @@ yargs(rawArgs)
         configPath,
         listOnly: argv.list as boolean | undefined,
         all: argv.all as boolean | undefined,
+        proxy: argv.proxy as string | undefined,
       })
     }
   )
@@ -285,25 +290,48 @@ yargs(rawArgs)
           type: 'boolean',
           default: false,
           describe: t('readonlyDesc'),
+        })
+        .option('folder-proxy', {
+          type: 'string',
+          describe: t('webFolderProxyDesc'),
+        })
+        .option('folder-proxy-speed', {
+          type: 'string',
+          describe: t('webFolderProxySpeedDesc'),
+        })
+        .option('proxy', {
+          type: 'string',
+          describe: t('downloadProxyDesc'),
         }),
     async (argv) => {
-      const [{ getModomoEnvPaths, resolveUserConfigSync }, { startWebServer }] = await Promise.all([
+      const [{ getModomoEnvPaths, getUserConfigFilePath, resolveUserConfigSync }, { parseByteRate, startWebServer }] = await Promise.all([
         import('@modomo/core'),
         import('./commands/web.js'),
       ])
       const defaultStorageRoot = getModomoEnvPaths().data
       const cfg = resolveUserConfigSync(configPath)
-      const root =
-                cfg.storage?.root ??
-                defaultStorageRoot
+      const root = cfg.storage?.root ?? defaultStorageRoot
       const effectiveStorageRoot = path.resolve(root)
-      const merged = { ...cfg, storage: { ...(cfg.storage ?? {}), root: effectiveStorageRoot } }
+      const merged = {
+        ...cfg,
+        storage: { ...(cfg.storage ?? {}), root: effectiveStorageRoot },
+        download: {
+          engine: cfg.download?.engine ?? 'builtin',
+          ...cfg.download,
+          ...(argv.proxy ? { proxy: argv.proxy as string } : {}),
+        },
+      }
       await startWebServer(
         {
           host: cfg.web?.host ?? '0.0.0.0',
           port: cfg.web?.port ?? 7862,
+          configDirectory: path.dirname(getUserConfigFilePath(configPath)),
           open: argv.open as boolean,
           readonly: argv.readonly as boolean,
+          folderProxy: argv.folderProxy ? path.resolve(argv.folderProxy as string) : undefined,
+          folderProxyBytesPerSecond: argv.folderProxySpeed === undefined
+            ? undefined
+            : parseByteRate(argv.folderProxySpeed as string),
         },
         merged,
         effectiveStorageRoot

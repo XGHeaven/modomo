@@ -20,6 +20,7 @@ export interface DownloadCommandOptions {
   configPath?: string
   listOnly?: boolean
   all?: boolean
+  proxy?: string
 }
 
 export function normalizeDownloadSource (source: string, target?: string): string {
@@ -59,6 +60,7 @@ function destRelativePath (info: ModelInfoResult, versionId: string, file: Model
 
 function createDownloader (
   configPath: string | undefined,
+  proxyOverride?: string,
   onProgress?: (progress: BuiltinDownloadProgress) => void
 ): Downloader<string> {
   const config = resolveUserConfigSync(configPath)
@@ -70,7 +72,7 @@ function createDownloader (
       pathPrefix: config.download.aria2?.pathPrefix,
     })
   }
-  return new BuiltinDownloader({ onProgress })
+  return new BuiltinDownloader({ onProgress, proxy: proxyOverride ?? config.download?.proxy })
 }
 
 function printFileList (info: ModelInfoResult): void {
@@ -83,8 +85,8 @@ function printFileList (info: ModelInfoResult): void {
   }
 }
 
-function recommendedFiles (files: ModelInfoFile[]): Set<string> {
-  return new Set(getRecommendedModelInfoFiles(files).map((file) => file.id))
+function recommendedFiles (files: ModelInfoFile[], hub: ModelInfoResult['hub']): Set<string> {
+  return new Set(getRecommendedModelInfoFiles(files, hub).map((file) => file.id))
 }
 
 async function pickVersion (info: ModelInfoResult, options: DownloadCommandOptions): Promise<ModelInfoVersion> {
@@ -140,14 +142,18 @@ function updateProgressBar (
   }
 }
 
-async function pickFiles (version: ModelInfoVersion, options: DownloadCommandOptions): Promise<ModelInfoFile[]> {
+async function pickFiles (
+  version: ModelInfoVersion,
+  options: DownloadCommandOptions,
+  hub: ModelInfoResult['hub']
+): Promise<ModelInfoFile[]> {
   if (version.files.length === 0) {
     return []
   }
   if (options.all) {
     return pickAllDownloadableFiles(version)
   }
-  const recommended = recommendedFiles(version.files)
+  const recommended = recommendedFiles(version.files, hub)
   return checkbox<ModelInfoFile>({
     message: t('downloadChooseFiles'),
     required: true,
@@ -167,7 +173,7 @@ export async function runDownloadCommand (source: string, options: DownloadComma
   }
 
   const version = await pickVersion(info, options)
-  const files = await pickFiles(version, options)
+  const files = await pickFiles(version, options, info.hub)
   if (files.length === 0) {
     console.log(t('downloadNoFiles'))
     return
@@ -185,14 +191,18 @@ export async function runDownloadCommand (source: string, options: DownloadComma
     const destAbs = path.join(storageRoot, destRel)
     const bar = createProgressBar(file.name)
     let lastRender = 0
-    const downloader = createDownloader(options.configPath, (progress) => {
+    const downloader = createDownloader(options.configPath, options.proxy, (progress) => {
       const now = Date.now()
       if (now - lastRender > 100 || progress.completedBytes === progress.totalBytes) {
         updateProgressBar(bar, file.name, progress)
         lastRender = now
       }
     })
-    await downloader.downloadFile(file.downloadUrl, destAbs)
-    bar?.stop()
+    try {
+      await downloader.downloadFile(file.downloadUrl, destAbs)
+    } finally {
+      bar?.stop()
+      if (downloader instanceof BuiltinDownloader) await downloader.close()
+    }
   }
 }

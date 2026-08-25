@@ -3,6 +3,7 @@ import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import { Downloader } from './downloader'
 
 export interface BuiltinDownloadProgress {
@@ -13,6 +14,7 @@ export interface BuiltinDownloadProgress {
 
 export interface BuiltinDownloaderOptions {
   onProgress?: (progress: BuiltinDownloadProgress) => void
+  proxy?: string
 }
 
 function parseContentLength (value: string | null): number | undefined {
@@ -31,8 +33,17 @@ async function existingSize (filePath: string): Promise<number> {
 }
 
 export class BuiltinDownloader extends Downloader<string> {
+  private readonly proxyAgent?: ProxyAgent
+
   constructor (private options: BuiltinDownloaderOptions = {}) {
     super()
+    if (options.proxy) {
+      const proxyUrl = new URL(options.proxy)
+      if (proxyUrl.protocol !== 'http:' && proxyUrl.protocol !== 'https:') {
+        throw new Error(`unsupported_proxy_protocol:${proxyUrl.protocol}`)
+      }
+      this.proxyAgent = new ProxyAgent(proxyUrl.toString())
+    }
   }
 
   async downloadFile (url: string, dest: string): Promise<string> {
@@ -45,10 +56,16 @@ export class BuiltinDownloader extends Downloader<string> {
       headers.range = `bytes=${size}-`
     }
 
-    const res = await fetch(url, {
-      redirect: 'follow',
-      headers,
-    })
+    const res = this.proxyAgent
+      ? await undiciFetch(url, {
+        redirect: 'follow',
+        headers,
+        dispatcher: this.proxyAgent,
+      })
+      : await fetch(url, {
+        redirect: 'follow',
+        headers,
+      })
 
     if (res.status === 416 && size > 0) {
       this.options.onProgress?.({ dest, completedBytes: size, totalBytes: size })
@@ -88,5 +105,9 @@ export class BuiltinDownloader extends Downloader<string> {
 
   override async getDownloadStatus (id: string): Promise<{ id: string }> {
     return { id }
+  }
+
+  async close (): Promise<void> {
+    await this.proxyAgent?.close()
   }
 }

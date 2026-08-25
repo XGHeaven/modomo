@@ -8,6 +8,7 @@ import {
   type InstalledModelRef,
 } from '@modomo/core'
 import { t } from './i18n.js'
+import { ensureInstalledModelManifests, markManagedVersionNotDownloaded } from './web-manifest.js'
 
 export interface RemoveCommandOptions {
   configPath?: string
@@ -88,7 +89,9 @@ export async function runRemoveCommand (options: RemoveCommandOptions): Promise<
   }
 
   try {
+    await ensureInstalledModelManifests(storageRoot, ref)
     const removed = await deleteInstalledModel(storageRoot, ref)
+    await markManagedVersionNotDownloaded(storageRoot, ref)
     if (options.json) {
       console.log(JSON.stringify({ ok: true, storageRoot, removed }, null, 2))
       return

@@ -22,7 +22,8 @@
   "scripts": {
     "build": "tsc",
     "build:frontend-assets": "rm -rf assets/frontend && mkdir -p assets/frontend && cp -R ../../apps/frontend/dist/. assets/frontend/",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
   },
   "bin": {
     "modomo": "./bin/modomo.js"

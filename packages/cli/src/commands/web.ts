@@ -8,13 +8,46 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { ModomoUserConfig } from '@modomo/core'
 import { handleApi } from './web-api.js'
 import { createWebRuntime } from './web-runtime.js'
+import { WebTaskManager } from './web-tasks.js'
+import { reconcileInterruptedModelDownloads } from './web-manifest.js'
 import { t } from './i18n.js'
 
 export interface WebCommandArgv {
   host: string
   port: number
+  configDirectory: string
   open?: boolean
   readonly: boolean
+  folderProxy?: string
+  folderProxyBytesPerSecond?: number
+}
+
+export function parseByteRate (value: string | number): number {
+  if (typeof value === 'number') {
+    if (Number.isFinite(value) && value >= 0) return value
+    throw new Error('invalid_transfer_speed')
+  }
+  const normalized = value.trim().toLowerCase().replace(/\s+/g, '')
+  if (normalized === 'unlimited' || normalized === 'unlimited/s') return 0
+  const match = normalized.match(/^(\d+(?:\.\d+)?)(b|k|kb|kib|m|mb|mib|g|gb|gib)?(?:\/s|ps)?$/)
+  if (!match) throw new Error(`invalid_transfer_speed:${value}`)
+  const amount = Number(match[1])
+  const unit = match[2] ?? 'b'
+  const multipliers: Record<string, number> = {
+    b: 1,
+    k: 1024,
+    kb: 1024,
+    kib: 1024,
+    m: 1024 ** 2,
+    mb: 1024 ** 2,
+    mib: 1024 ** 2,
+    g: 1024 ** 3,
+    gb: 1024 ** 3,
+    gib: 1024 ** 3,
+  }
+  const result = amount * multipliers[unit]
+  if (!Number.isFinite(result) || result < 0) throw new Error(`invalid_transfer_speed:${value}`)
+  return Math.round(result)
 }
 
 function cliPackageRoot (fromImportMetaUrl: string): string {
@@ -190,18 +223,35 @@ export async function startWebServer (
   const host = argv.host
   const readonly = argv.readonly
 
-  const runtime = createWebRuntime(effectiveStorageRoot, resolvedConfig)
+  if (!argv.folderProxy && argv.folderProxyBytesPerSecond !== undefined) {
+    throw new Error(t('webFolderProxySpeedRequiresFolder'))
+  }
+  if (argv.folderProxy) {
+    const sourceStat = await fsp.stat(argv.folderProxy).catch(() => undefined)
+    if (!sourceStat?.isDirectory()) throw new Error(t('webFolderProxyInvalid', { path: argv.folderProxy }))
+  }
+  const runtime = createWebRuntime(
+    effectiveStorageRoot,
+    resolvedConfig,
+    argv.folderProxy
+      ? { root: argv.folderProxy, bytesPerSecond: argv.folderProxyBytesPerSecond }
+      : undefined
+  )
+  const tasks = new WebTaskManager()
+  await reconcileInterruptedModelDownloads(effectiveStorageRoot)
 
   const server = http.createServer((req, res) => {
     const addr = server.address() as import('node:net').AddressInfo | null
     const ctx = {
       readonly,
       effectiveStorageRoot,
+      configDirectory: argv.configDirectory,
       host,
       port: addr?.port ?? argv.port,
       version,
       resolvedConfig: runtime.config,
       runtime,
+      tasks,
     }
     handleApi(req, res, ctx)
       .then((handled) => {

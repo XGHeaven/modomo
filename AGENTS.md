@@ -34,9 +34,8 @@
 - TypeScript 构建命令：
   - Core：`pnpm --filter @modomo/core run build`
   - CLI：`pnpm --filter @modomo/cli run build`
-- 根目录当前没有统一 scripts；请通过 `--filter` 运行包级脚本。
-- 仓库已包含 `oxlint` 依赖，但目前没有统一启用的 lint 脚本或配置。
-- 目前未配置正式测试框架。
+- 根目录提供统一的 `build`、`test`、`typecheck` 与 `lint` scripts，也可以通过 `--filter` 运行包级脚本。
+- 测试框架为 Vitest：Core 使用 Node 环境，前端使用 Playwright 驱动的 Browser Mode。
 
 ## Agent 编码约定
 
@@ -60,8 +59,4 @@
 
 ## 当前已知缺口
 
-- 尚未配置 CI workflow
-- 尚未配置统一测试框架
-- 尚未提供根目录统一 build/lint/test scripts
-
-如果后续引入上述能力，请在 `README.md` 中补充决策背景与使用方式。
+- 尚未配置覆盖率门槛。

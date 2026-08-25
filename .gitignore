@@ -179,3 +179,6 @@ data/
 
 # Generated package assets
 packages/cli/assets/
+
+# Vitest browser failure artifacts
+.vitest-attachments/

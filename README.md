@@ -11,7 +11,7 @@ Modomo 是一个本地 AI 模型管理工具，用来统一管理 Hugging Face�
 - **列出本地模型**：扫描统一存储根目录，查看已下载的模型、版本、文件数和大小；支持删除已安装版本。
 - **管理本地模型目录**：按来源、模型和版本组织文件，并保存 Modomo 元信息。
 - **链接到常用应用**：将已下载模型链接到 SD WebUI、ComfyUI、LM Studio 等目标目录，减少重复拷贝。
-- **启动本地 Web UI**：通过 `modomo web` 访问本地管理台，查看本地模型、服务状态、解析模型信息、选择文件并提交下载请求。
+- **启动本地 Web UI**：通过 `modomo web` 访问统一模型管理台；模型列表原位展示状态、存储位置、绑定与删除入口，详情中完成缺失文件选择、逐文件状态与下载管理。
 - **使用统一配置**：通过配置文件或环境变量指定存储根目录、下载引擎、Web UI 端口等，并可用 `--config` 选择配置文件。
 
 ## 安装
@@ -59,6 +59,7 @@ modomo download Qwen/Qwen3.5-0.8B
 modomo download hf Qwen/Qwen3.5-0.8B
 modomo download huggingface https://huggingface.co/Qwen/Qwen3.5-0.8B
 modomo download https://civitai.com/models/12345
+modomo download Qwen/Qwen3.5-0.8B --proxy http://127.0.0.1:7890
 ```
 
 列出本地已安装模型：
@@ -110,10 +111,26 @@ modomo web
 
 ```bash
 modomo web --readonly
+modomo web --folder-proxy /path/to/model-files
+modomo web --folder-proxy /path/to/model-files --folder-proxy-speed 10mb/s
+modomo web --proxy http://127.0.0.1:7890
 modomo --config /path/to/config.json web
 ```
 
 `--readonly` 会禁用下载、链接、写配置等写操作，适合只查看模型信息或检查本地状态。
+
+`--folder-proxy` 使用本地文件夹代替远端服务器作为文件来源，下载结果仍写入正常配置的 Modomo 存储目录。它自动兼容单模型目录、Hub 集合目录和其上级存储目录。例如 HF 的 `org/model/weights/model.bin` 可从 `<folder-proxy>/weights/model.bin`、`<folder-proxy>/org/model/weights/model.bin` 或 `<folder-proxy>/hf/org/model/weights/model.bin` 读取。`--folder-proxy-speed` 支持 `10mb/s`、`512kb/s`、`0` 或 `unlimited`，默认复制速度为 `8mb/s`。来源文件缺失时直接失败，不回退到外网。
+
+内置下载代理可通过命令行 `--proxy`、配置项 `download.proxy` 或环境变量 `MODOMO_DOWNLOAD_PROXY` 设置，优先级为命令行、环境变量、配置文件。当前支持 HTTP(S) 代理 URL。
+
+项目使用 Vitest 统一运行测试：Core 与 CLI 用例在 Node 环境执行，前端用例通过 Browser Mode 在真实 Chromium 中执行。首次运行前安装浏览器运行时：
+
+```bash
+pnpm exec playwright install chromium
+pnpm run test
+```
+
+也可以分别运行 `pnpm run test:core`、`pnpm run test:cli`、`pnpm run test:frontend`，或使用 `pnpm run test:watch` 进入监听模式。
 
 ## 配置
 

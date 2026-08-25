@@ -9,6 +9,8 @@
 - **直连下载**：不依赖外部守护进程，通过 HTTP(S) 拉取文件。
 - **内置断点续传**：在目标路径已存在部分文件时，可从中断处继续（依赖服务端支持 Range）。
 - **进度可观测**：调用方（如 CLI）能持续获得统一结构的进度事件，用于进度条、百分比、速率等展示。
+- **代理下载**：builtin 引擎可显式使用 HTTP(S) 代理，适配受限网络环境。
+- **文件夹代理传输**：Web 服务可从指定本地目录复制 payload 并限速，用真实字节流完成下载而不消耗外网流量。
 - **aria2 下载**：将同一 URL 任务提交给本机或远程 **aria2**（JSON-RPC over WebSocket 或 HTTP），并能**轮询或订阅式**查询任务状态与进度。
 
 ### 非目标（当前阶段）
@@ -89,6 +91,12 @@ interface DownloadProgress {
 
 ## 内置直连下载（`builtin`）
 
+### HTTP(S) 代理
+
+- `BuiltinDownloaderOptions.proxy` 接受 HTTP(S) 代理 URL；CLI 通过 `--proxy`、`download.proxy` 或 `MODOMO_DOWNLOAD_PROXY` 注入。
+- 命令行覆盖环境变量，环境变量覆盖配置文件。代理认证可写在 URL 中，但所有配置展示接口必须隐藏用户名与密码。
+- 代理仅作用于模型 payload 下载，不隐式改变模型元数据 API 的网络路径；aria2 使用其自身代理配置，不消费该字段。
+
 ### 协议与断点续传
 
 - 使用 **HTTP Range**（`Range: bytes=<existing>-`）继续下载。
@@ -142,6 +150,12 @@ interface DownloadProgress {
 - **Core** 只暴露进度回调或 `getProgress`；不依赖 `ora`。
 - **CLI** 在 `download` 命令中订阅进度，渲染单行或多行进度条；无 TTY 时可降级为周期性日志行。
 - 下载引擎与 aria2 RPC 参数通过配置文件或环境变量设置（完整列表见 `spec/config-design.md`）。
+
+## Web 模型 sidecar
+
+Web 管理层在目标模型文件旁维护 `<fileName>.modomo-manifest.json`。sidecar 在下载前创建，并随 queued、downloading、completed、failed 状态原子更新；Downloader 本身仍只负责文件传输。保留后缀冲突由下载计划在传输前拒绝，manifest 不参与 payload 的文件数与大小统计。
+
+文件夹代理可指定本地来源根目录，并依次兼容单模型目录 `<root>/<file>`、Hub 集合目录 `<root>/<modelId>/<file>`、以及存储集合目录 `<root>/<hub>/<modelId>/<file>`；同时识别带 `versionId` 的 Modomo 存储布局。Hugging Face 仓库发生所有者迁移时，同时尝试请求中原始 ID 与 API 返回的规范 ID，以复用旧缓存目录。复制过程使用实际文件大小上报进度，支持 bytes/s、KiB/s、MiB/s、GiB/s 级限速；所有候选路径必须保持在来源根目录内，缺失或越界直接失败，禁止回退到外网。下载结果写入正常配置的 storage root，不存在模拟文件或隔离临时存储。
 
 ## 与当前代码的差异（待对齐）
 

@@ -6,6 +6,11 @@
   "packageManager": "pnpm@9.9.0",
   "scripts": {
     "build": "pnpm -r run build && pnpm --filter @modomo/cli run build:frontend-assets",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:core": "vitest run --project core",
+    "test:cli": "vitest run --project cli",
+    "test:frontend": "vitest run --project frontend",
     "typecheck": "pnpm --filter @modomo/core run typecheck && pnpm --filter @modomo/frontend run typecheck && pnpm --filter @modomo/cli run typecheck",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -15,8 +20,11 @@
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.0",
+    "@vitest/browser-playwright": "^4.1.10",
     "eslint": "^9.39.4",
     "neostandard": "^0.13.0",
-    "typescript": "^5.0.0"
+    "playwright": "^1.62.1",
+    "typescript": "^5.0.0",
+    "vitest": "^4.1.10"
   }
 }

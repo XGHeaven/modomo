@@ -105,7 +105,7 @@ modomo [--config <file-or-dir>] list [--hub hf|huggingface|civitai] [--query <ke
 
 ## Remove（删除已安装模型）
 
-`modomo remove` 用于删除 `storage.root` 下某一已安装模型版本目录（递归删除该版本下全部文件）。
+`modomo remove` 用于删除 `storage.root` 下某一已安装模型版本的 payload 文件。与 Web UI 一致，删除前会为历史安装补齐 sidecar manifest，删除后保留 sidecar，因此模型仍处于纳管状态并回到“未下载”。
 
 命令形态：
 
@@ -115,9 +115,9 @@ modomo [--config <file-or-dir>] remove --hub hf|huggingface|civitai --model <mod
 
 行为约定：
 
-- 通过 `@modomo/core` 的 `deleteInstalledModel()` 定位并删除目录；不维护独立索引。
-- Hugging Face：`--model` 为 `namespace/repo`（与 `list` 输出一致）；删除 `huggingface/<namespace>/<repo>/<version>`。
-- Civitai：`--model` 为模型 ID；删除 `civitai/<modelId>/<versionId>`。
+- 通过 `@modomo/core` 的 `deleteInstalledModel()` 定位并删除 payload；模型元数据使用相邻的 `<fileName>.modomo-manifest.json`，不维护集中式索引。
+- Hugging Face：`--model` 为 `namespace/repo`（与 `list` 输出一致）；清理 `huggingface/<namespace>/<repo>/<version>` 下的 payload。
+- Civitai：`--model` 为模型 ID；清理 `civitai/<modelId>/<versionId>` 下的 payload。
 - `--hub hf` 与 `--hub huggingface` 等价。
 - 默认交互确认；`--yes` / `-y` 跳过确认，便于脚本。
 - `--json` 输出 `{ ok, storageRoot, removed }`。
@@ -130,7 +130,7 @@ modomo [--config <file-or-dir>] remove --hub hf|huggingface|civitai --model <mod
 建议命令形态：
 
 ```bash
-modomo [--config <file-or-dir>] web [--open] [--no-open] [--readonly]
+modomo [--config <file-or-dir>] web [--open] [--no-open] [--readonly] [--proxy <url>] [--folder-proxy <dir>] [--folder-proxy-speed <rate>]
 ```
 
 约定：
@@ -139,6 +139,9 @@ modomo [--config <file-or-dir>] web [--open] [--no-open] [--readonly]
 - CLI 启动时加载配置；配置文件可由全局 `--config <file-or-dir>` 指定。
 - 服务端 API 复用 `@modomo/core`；前端只通过 HTTP API / 事件流控制（契约见 `spec/web-server-design.md`）。
 - `--readonly` 禁止下载、链接、删除、写配置等写操作。
+- `--proxy` 一次性覆盖 builtin 下载代理；配置文件与环境变量能力见 `spec/config-design.md`。
+- `--folder-proxy <dir>` 按模型文件相对路径从本地目录读取 payload，不请求远端文件 URL；目标仍为正常配置的模型存储目录，不创建隔离临时存储。
+- `--folder-proxy-speed <rate>` 控制本地复制速度，接受 bytes/s 数字或 `kb/s`、`mb/s`、`gb/s`，`0` / `unlimited` 表示不限速；必须与 `--folder-proxy` 同用。
 - 默认不自动打开浏览器；用户需要显式传入 `--open`。
 
 ## 用户配置

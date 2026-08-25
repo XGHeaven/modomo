@@ -31,6 +31,7 @@ Hub 层（`Hub`）可暴露 `resolveDownloadPlan(ref, options)`，内部组合�
 |------|------|
 | `hub` | `ModelHub`：`hf` \| `civitai` |
 | `modelId` / `versionId` | 平台侧主键（字符串化） |
+| `versionHash` | 可用时记录不可变版本标识；Hugging Face 为指定 revision 解析出的 commit SHA |
 | `displayName` / `versionName` | 展示用 |
 | `modelType` | 归一化 `ModelType`（checkpoint / lora / controlnet / embedding；未来可扩展 `llm` 等） |
 | `modelFormat` | `ModelFormat` + 必要时 `formatHint`（如 Civitai metadata `PickleTensor`） |
@@ -110,12 +111,15 @@ Hub 层（`Hub`）可暴露 `resolveDownloadPlan(ref, options)`，内部组合�
 | `TextualInversion` | `embedding` |
 | `Hypernetwork` / `AestheticGradient` / `Poses` | 可归入 `embedding` 或扩展类型 + `formatHint`（文档中写明映射表） |
 
+   同时保留版本级 `baseModel` 原始值（如 `SD 1.5`、`SDXL 1.0`、`Pony`、`Flux.1`），用于说明模型适用的基础模型；该字段不是文件格式或模型版本号。
+
 3. **文件角色**：
    - `primary: true` 且 `type === 'Model'`（若 API 提供 file type）→ `role: primary`。
    - 同版本多个大文件 → 按 `metadata`（fp / pruned）与命名辅助区分；默认 **优先 fp16 / pruned 策略可配置**。
-4. **分片**：若 Civitai 单版本多文件均为同一次下载的「部分」（少见），按 `name` 模式检测；否则 `shardCount` 多为 1。
-5. **总大小**：`sum(sizeKB) * 1024` 对入选文件求和。
-6. **默认下载集合**：
+4. **封面**：版本 `images[]` 中优先采用 `type: image` 的首张图片，缺失类型时采用首个有效图片 URL；规范化为版本级 `imageUrl`，并写入本地 manifest 供离线展示。
+5. **分片**：若 Civitai 单版本多文件均为同一次下载的「部分」（少见），按 `name` 模式检测；否则 `shardCount` 多为 1。
+6. **总大小**：`sum(sizeKB) * 1024` 对入选文件求和。
+7. **默认下载集合**：
    - **默认**：`primary === true` 的 **Model** 文件；排除纯预览图（`images` 不入 `DownloadPlan`，除非 `--include-preview`）。
    - **同版本多 primary 或零 primary**：降级为「最大单文件」或报错要求用户 `--files`（产品决策，实现后固化在本文档）。
 
@@ -131,7 +135,7 @@ Hub 层（`Hub`）可暴露 `resolveDownloadPlan(ref, options)`，内部组合�
 | `embedding` | 主向量文件 | `TextualInversion` 对应 `primary` |
 | 未识别 | 仅用户指定路径或交互选择 | 要求 `--files` 或交互 |
 
-当前 core 提供轻量推荐文件规则，供 CLI 交互默认勾选使用：勾选 primary、权重文件（如 `.safetensors`、`.bin`、`.gguf`）、权重索引、`config.json`、tokenizer / vocab / merges / chat template / preprocessor 等运行必要文件；排除 README、LICENSE、`.gitattributes` 等说明或仓库元文件。若没有命中推荐文件，则兜底勾选最大可下载文件。
+当前 core 提供轻量推荐文件规则，供 CLI 与前端默认勾选使用：Civitai 只默认选择 API 标记为 `primary` 的可下载文件，没有 primary 时兜底选择最大可下载文件；Hugging Face 默认勾选 primary、权重文件（如 `.safetensors`、`.bin`、`.gguf`）、权重索引、`config.json`、tokenizer / vocab / merges / chat template / preprocessor 等运行必要文件，并排除 README、LICENSE、`.gitattributes` 等说明或仓库元文件。Hugging Face 规则没有命中时同样兜底勾选最大可下载文件。
 
 ## 自定义选择文件
 

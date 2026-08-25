@@ -49,16 +49,19 @@ export function resolveUserConfigSync (configPath?: string): ModomoUserConfig {
   const aria2Env = pickAria2FromEnv()
   const webEnv = pickWebFromEnv()
   const storageRoot = process.env.MODOMO_STORAGE_ROOT
+  const downloadProxy = process.env.MODOMO_DOWNLOAD_PROXY
 
-  if (!engine && !aria2Env && !webEnv && !storageRoot) {
+  if (!engine && !aria2Env && !webEnv && !storageRoot && !downloadProxy) {
     return base
   }
 
   const download: DownloadUserConfig = {
     engine: base.download?.engine ?? 'builtin',
+    proxy: base.download?.proxy,
     aria2: base.download?.aria2 ? { ...base.download.aria2 } : undefined,
   }
   if (engine) download.engine = engine
+  if (downloadProxy) download.proxy = downloadProxy
   if (aria2Env) {
     download.aria2 = { ...(download.aria2 ?? {}), ...aria2Env }
   }

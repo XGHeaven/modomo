@@ -50,6 +50,7 @@
 |------|------|------|
 | `download` | 对象（可选） | 下载相关 |
 | `download.engine` | `"builtin"` \| `"aria2"` | 下载引擎，默认 `builtin` |
+| `download.proxy` | string | builtin 文件下载使用的 HTTP(S) 代理 URL |
 | `download.aria2` | 对象（可选） | 使用 aria2 时的 RPC 参数 |
 | `download.aria2.host` | string | RPC 主机 |
 | `download.aria2.port` | number | RPC 端口 |
@@ -103,6 +104,7 @@ CLI 全局 `--config <file-or-dir>` 只选择配置文件或配置目录，不�
 |------|------|
 | `MODOMO_STORAGE_ROOT` | 覆盖 `storage.root` |
 | `MODOMO_DOWNLOAD_ENGINE` | `builtin` 或 `aria2`，覆盖 `download.engine` |
+| `MODOMO_DOWNLOAD_PROXY` | 覆盖 `download.proxy` |
 | `MODOMO_ARIA2_HOST` | 覆盖/合并 `download.aria2.host` |
 | `MODOMO_ARIA2_PORT` | 覆盖/合并 `download.aria2.port` |
 | `MODOMO_ARIA2_SECRET` | 覆盖/合并 `download.aria2.secret` |

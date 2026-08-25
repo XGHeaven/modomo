@@ -1,6 +1,12 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 
+export const MODEL_FILE_MANIFEST_SUFFIX = '.modomo-manifest.json'
+
+export function isModelFileManifestPath (filePath: string): boolean {
+  return filePath.endsWith(MODEL_FILE_MANIFEST_SUFFIX)
+}
+
 export type InstalledModelHub = 'huggingface' | 'civitai'
 
 export interface InstalledModel {
@@ -79,6 +85,9 @@ async function collectFileStats (dir: string): Promise<FileStats> {
       if (!entry.isFile()) {
         continue
       }
+      if (isModelFileManifestPath(entry.name)) {
+        continue
+      }
       const stat = await fs.stat(fullPath)
       fileCount += 1
       sizeBytes += stat.size
@@ -138,15 +147,17 @@ async function listHuggingFaceModels (storageRoot: string): Promise<InstalledMod
       for (const versionId of await readDirNames(modelRoot)) {
         const versionRoot = path.join(modelRoot, versionId)
         const stats = await collectFileStats(versionRoot)
-        models.push({
-          hub: 'huggingface',
-          modelId: `${namespace}/${repo}`,
-          versionId,
-          path: versionRoot,
-          fileCount: stats.fileCount,
-          sizeBytes: stats.sizeBytes,
-          updatedAt: stats.updatedAtMs === undefined ? undefined : new Date(stats.updatedAtMs).toISOString(),
-        })
+        if (stats.fileCount > 0) {
+          models.push({
+            hub: 'huggingface',
+            modelId: `${namespace}/${repo}`,
+            versionId,
+            path: versionRoot,
+            fileCount: stats.fileCount,
+            sizeBytes: stats.sizeBytes,
+            updatedAt: stats.updatedAtMs === undefined ? undefined : new Date(stats.updatedAtMs).toISOString(),
+          })
+        }
       }
     }
   }
@@ -165,15 +176,17 @@ async function listCivitaiModels (storageRoot: string): Promise<InstalledModel[]
     for (const versionId of await readDirNames(modelRoot)) {
       const versionRoot = path.join(modelRoot, versionId)
       const stats = await collectFileStats(versionRoot)
-      models.push({
-        hub: 'civitai',
-        modelId,
-        versionId,
-        path: versionRoot,
-        fileCount: stats.fileCount,
-        sizeBytes: stats.sizeBytes,
-        updatedAt: stats.updatedAtMs === undefined ? undefined : new Date(stats.updatedAtMs).toISOString(),
-      })
+      if (stats.fileCount > 0) {
+        models.push({
+          hub: 'civitai',
+          modelId,
+          versionId,
+          path: versionRoot,
+          fileCount: stats.fileCount,
+          sizeBytes: stats.sizeBytes,
+          updatedAt: stats.updatedAtMs === undefined ? undefined : new Date(stats.updatedAtMs).toISOString(),
+        })
+      }
     }
   }
   return models
@@ -208,7 +221,8 @@ function isSafePathSegment (segment: string): boolean {
   return segment.length > 0 &&
     segment !== '.' &&
     segment !== '..' &&
-    !segment.includes(path.sep) &&
+    !segment.includes('/') &&
+    !segment.includes('\\') &&
     !segment.includes('\0')
 }
 
@@ -268,7 +282,23 @@ export async function deleteInstalledModel (
     throw new Error('installed_model_path_mismatch')
   }
 
-  await fs.rm(match.path, { recursive: true, force: true })
+  async function removePayloadFiles (directory: string, isVersionRoot = false): Promise<void> {
+    const entries = await fs.readdir(directory, { withFileTypes: true })
+    for (const entry of entries) {
+      const fullPath = path.join(directory, entry.name)
+      if (entry.isDirectory()) {
+        await removePayloadFiles(fullPath)
+      } else if (entry.isFile() && !isModelFileManifestPath(entry.name)) {
+        await fs.rm(fullPath, { force: true })
+      }
+    }
+    if (!isVersionRoot) {
+      const remaining = await fs.readdir(directory)
+      if (remaining.length === 0) await fs.rmdir(directory)
+    }
+  }
+
+  await removePayloadFiles(match.path, true)
   return match
 }
 
@@ -284,6 +314,9 @@ async function listFilesInVersionRoot (versionRoot: string): Promise<InstalledMo
         continue
       }
       if (!entry.isFile()) {
+        continue
+      }
+      if (isModelFileManifestPath(entry.name)) {
         continue
       }
       const stat = await fs.stat(fullPath)

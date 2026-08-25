@@ -11,6 +11,18 @@ type ConfigSummaryOptions = {
   configPath?: string
 }
 
+function redactProxy (proxy?: string): string | undefined {
+  if (!proxy) return undefined
+  try {
+    const url = new URL(proxy)
+    if (url.username) url.username = '***'
+    if (url.password) url.password = '***'
+    return url.toString()
+  } catch {
+    return t('redacted')
+  }
+}
+
 function redactConfig (config: ModomoUserConfig): ModomoUserConfig {
   const aria2 = config.download?.aria2
   return {
@@ -18,6 +30,7 @@ function redactConfig (config: ModomoUserConfig): ModomoUserConfig {
     download: config.download
       ? {
           ...config.download,
+          proxy: redactProxy(config.download.proxy),
           aria2: aria2
             ? {
                 ...aria2,
@@ -46,6 +59,7 @@ export function formatConfigHuman (config: ModomoUserConfig, options: ConfigSumm
   lines.push('')
   lines.push(t('downloadSection'))
   pushKV(lines, t('downloadEngine'), config.download?.engine)
+  pushKV(lines, t('downloadProxy'), redactProxy(config.download?.proxy))
   pushKV(lines, t('aria2Host'), config.download?.aria2?.host)
   pushKV(lines, t('aria2Port'), config.download?.aria2?.port)
   pushKV(lines, t('aria2Path'), config.download?.aria2?.path)

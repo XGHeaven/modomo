@@ -18,6 +18,8 @@ export interface Aria2RpcConfig {
 
 export interface DownloadUserConfig {
   engine: DownloadEngine
+  /** builtin HTTP(S) 下载使用的代理 URL，例如 http://127.0.0.1:7890 */
+  proxy?: string
   aria2?: Aria2RpcConfig
 }
 

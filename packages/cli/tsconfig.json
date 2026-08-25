@@ -17,5 +17,6 @@
   },
   "references": [
     { "path": "../core" }
-  ]
+  ],
+  "include": ["src/**/*.ts"]
 }

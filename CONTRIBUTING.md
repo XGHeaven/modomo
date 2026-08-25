@@ -77,7 +77,26 @@ pnpm run build
 pnpm run typecheck
 ```
 
-CI 会在 PR 与 release workflow 中分别执行 `typecheck`、`lint` 和 `build`。发布构建仍由根目录 `pnpm run build` 负责生成前端产物并复制到 CLI 包。
+## 测试
+
+测试统一由 Vitest projects 编排：`packages/core` 在 Node 环境运行，`apps/frontend` 使用 Playwright 驱动 Vitest Browser Mode。首次运行浏览器测试需要安装 Chromium：
+
+```bash
+pnpm exec playwright install chromium
+```
+
+运行全部或单个项目：
+
+```bash
+pnpm run test
+pnpm run test:core
+pnpm run test:frontend
+pnpm run test:watch
+```
+
+当前前端请求面较小，浏览器测试使用测试内 fetch 与 EventSource 驱动器，没有引入 MSW；当接口场景显著增多或需要在多个测试层复用网络契约时再评估引入。
+
+CI 会在 PR 与 release workflow 中分别执行 `test`、`typecheck`、`lint` 和 `build`。发布构建仍由根目录 `pnpm run build` 负责生成前端产物并复制到 CLI 包。
 
 Lint：
 

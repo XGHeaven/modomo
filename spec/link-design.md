@@ -127,7 +127,14 @@ prelude/lmstudio/
 | **list** | 列出某 `platform` 下 prelude 中已存在的链接（可选：仅 modomo 创建的，通过 `.modomo` 侧记或命名约定区分） |
 | **unlink** | 仅删除 `prelude/...` 下链接，**不删除** canonical 文件 |
 
-「仅 modomo 创建」的判定可在后续用 `prelude/<platform>/.modomo/manifest.json` 记录 `{ linkPath, sourcePath, kind }`，本设计预留扩展，一期可用「路径在 `prelude/<platform>` 下且为链接类型」做弱判定。
+WebUI 一期使用 `prelude/webui/.modomo/manifest.json` 记录来源模型、版本、源文件、目标路径和绑定类型。列表只展示 modomo 管理的绑定，并实时校验目标是否正常、缺失或被外部修改。解绑仅删除校验通过的目标与对应记录，不删除 canonical 文件。
+
+WebUI 创建规则：
+
+- 默认创建相对软链接，相对路径以目标文件所在目录为基准计算。
+- 可显式选择硬链接；来源与目标不在同一文件系统时直接报错，不自动降级。
+- 目标文件名沿用源文件 basename。同一模型类型目录中发生重名时返回冲突，不覆盖已有绑定或用户文件。
+- 对相同来源、目标布局及绑定类型重复创建时保持幂等。
 
 ## CLI 与配置
 
@@ -147,13 +154,11 @@ prelude/lmstudio/
 - **Windows**：需文档说明是否依赖「开发者模式」或管理员权限以创建 symlink；若不可用，应提示改用 `hard` 或复制（复制属另一功能，不在 link 范围）。
 - **跨平台路径**：内部统一 POSIX 风格相对段；`LocalFileSystem` 在 Windows 上与 `path` 模块拼接。
 
-## 与当前代码的差异（待对齐）
+## 当前实现范围
 
-以下与本文档目标不一致，实现时应收敛：
-
-- `FileSystem` 抽象类中 `linkFile(file, link)` 参数语义与 `LocalFileSystem.linkFile`、Node API 易混淆；建议改为显式 `symlink` / `hardlink` 或统一 `options` 对象（见上文）。
-- `WebuiLinker.link` 中 `path.relative(target, filePath)` 与 `linkFile` 传参顺序需与选定 API 一致，并统一为 `rootDir` 下的逻辑路径。
-- `Linker` 基类目前为空，应按本文档补充最小接口（如 `linkFile`、`listLinks`、`unlink`）。
+- WebUI 已实现 Web API 与管理页面，包含创建、列表、状态校验和解绑。
+- ComfyUI 与 LM Studio 仍为规划状态。
+- `FileSystem` / `Linker` 旧抽象尚未承担平台编排；当前 WebUI 使用语义明确的 Node `symlink` / `link` 原语。后续平台复用时再收敛公共接口，避免保留易混淆的参数顺序。
 
 ## 相关文档
 

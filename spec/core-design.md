@@ -50,7 +50,7 @@ CLI 或其他应用层应依赖本包，而不是直接实现底层逻辑。
      - Hub/Host：`packages/core/src/hosts/*.ts`、`packages/core/src/hubs/**/*`
      - Storage：`packages/core/src/storage/*.ts`
      - FileSystem：`packages/core/src/fs/local.ts`
-     - Downloader：`packages/core/src/downloader/aria2.ts`、`packages/core/src/downloader/mock.ts`
+     - Downloader：`packages/core/src/downloader/aria2.ts`、`packages/core/src/downloader/builtin.ts`
      - Linker：`packages/core/src/linker/*.ts`
    - 作用：针对具体 provider、平台或运行时实现接口层定义的能力。
    - 要求：实现层可以依赖接口与领域层，但不应反向污染领域抽象。

@@ -1,3 +1,5 @@
+import { ModelType } from './type'
+
 export type ModelInfoHub = 'hf' | 'civitai'
 
 export interface ModelInfoFile {
@@ -14,6 +16,9 @@ export interface ModelInfoFile {
 export interface ModelInfoVersion {
   id: string
   name: string
+  modelType?: ModelType
+  imageUrl?: string
+  hash?: string
   files: ModelInfoFile[]
   totalBytes?: number
   createdAt?: string
@@ -50,6 +55,7 @@ interface HuggingFaceApiModel {
   downloads?: number
   likes?: number
   lastModified?: string
+  sha?: string
   [key: string]: unknown
 }
 
@@ -88,6 +94,11 @@ interface CivitaiVersionResponse {
   baseModel?: string
   description?: string | null
   files?: CivitaiFileResponse[]
+  images?: Array<{
+    url?: string
+    type?: string
+    [key: string]: unknown
+  }>
   model?: {
     name?: string
     type?: string
@@ -191,7 +202,9 @@ function parseHuggingFaceRef (source: string): HuggingFaceRef {
 async function getHuggingFaceModelInfo (source: string): Promise<ModelInfoResult> {
   const ref = parseHuggingFaceRef(source)
   const encodedRepo = ref.repo.split('/').map(encodeURIComponent).join('/')
-  const metadata = await fetchJson<HuggingFaceApiModel>('https://huggingface.co/api/models/' + encodedRepo)
+  const metadata = await fetchJson<HuggingFaceApiModel>(
+    'https://huggingface.co/api/models/' + encodedRepo + '/revision/' + encodeURIComponent(ref.revision)
+  )
   const treeUrl = new URL('https://huggingface.co/api/models/' + encodedRepo + '/tree/' + encodeURIComponent(ref.revision))
   treeUrl.searchParams.set('recursive', '1')
   treeUrl.searchParams.set('expand', 'true')
@@ -227,6 +240,8 @@ async function getHuggingFaceModelInfo (source: string): Promise<ModelInfoResult
     versions: [compactUndefined({
       id: ref.revision,
       name: ref.revision,
+      modelType: ModelType.CheckPoint,
+      hash: metadata.sha,
       totalBytes,
       files,
     }) as unknown as ModelInfoVersion],
@@ -316,12 +331,25 @@ function parseCivitaiVersion (version: CivitaiVersionResponse): ModelInfoVersion
   return compactUndefined({
     id: version.id.toString(),
     name: version.name,
+    modelType: parseCivitaiModelType(version.model?.type),
+    imageUrl: version.images?.find((image) => image.type === 'image' && image.url)?.url ??
+      version.images?.find((image) => image.url)?.url,
     files,
     totalBytes: sumKnownBytes(files),
     createdAt: version.createdAt,
     updatedAt: version.updatedAt,
     baseModel: version.baseModel,
   }) as unknown as ModelInfoVersion
+}
+
+function parseCivitaiModelType (type?: string): ModelType | undefined {
+  switch (type?.toLowerCase()) {
+    case 'checkpoint': return ModelType.CheckPoint
+    case 'lora': return ModelType.Lora
+    case 'controlnet': return ModelType.ControlNet
+    case 'textualinversion': return ModelType.Embedding
+    default: return undefined
+  }
 }
 
 function sumKnownBytes (files: ModelInfoFile[]): number | undefined {

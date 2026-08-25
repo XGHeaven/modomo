@@ -1,5 +1,5 @@
 import * as path from 'path'
-import type { ModelInfoFile } from './info'
+import type { ModelInfoFile, ModelInfoHub } from './info'
 
 function isDocumentationFile (filePath: string): boolean {
   const base = path.posix.basename(filePath).toLowerCase()
@@ -62,7 +62,15 @@ function largestDownloadableFile (files: ModelInfoFile[]): ModelInfoFile | undef
     .sort((a, b) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0))[0]
 }
 
-export function getRecommendedModelInfoFiles (files: ModelInfoFile[]): ModelInfoFile[] {
+export function getRecommendedModelInfoFiles (files: ModelInfoFile[], hub?: ModelInfoHub): ModelInfoFile[] {
+  if (hub === 'civitai') {
+    const primary = files.filter((file) => file.primary === true && !!file.downloadUrl)
+    if (primary.length > 0) {
+      return primary
+    }
+    const fallback = largestDownloadableFile(files)
+    return fallback ? [fallback] : []
+  }
   const recommended = files.filter(isRecommendedModelInfoFile)
   if (recommended.length > 0) {
     return recommended

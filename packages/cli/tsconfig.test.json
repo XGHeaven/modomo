@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": false,
+    "noEmit": true,
+    "rootDir": ".",
+    "paths": {
+      "@modomo/core": ["../core/dist/index.d.ts"]
+    }
+  },
+  "include": [
+    "test/**/*.ts",
+    "vitest.config.ts"
+  ]
+}

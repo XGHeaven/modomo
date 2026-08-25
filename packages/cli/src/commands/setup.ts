@@ -22,6 +22,7 @@ type SetupOptions = {
 type SetupAnswers = {
   storageRoot: string
   downloadEngine: DownloadEngine
+  downloadProxy?: string
   aria2?: Aria2RpcConfig
   webHost: string
   webPort: number
@@ -49,6 +50,11 @@ function normalizeConfig (answers: SetupAnswers, defaultStorageRoot: string): Mo
 
   if (answers.downloadEngine !== defaults.download?.engine) {
     out.download = { engine: answers.downloadEngine }
+  }
+
+  if (answers.downloadEngine === 'builtin' && answers.downloadProxy) {
+    out.download = out.download ?? { engine: 'builtin' }
+    out.download.proxy = answers.downloadProxy
   }
 
   if (answers.downloadEngine === 'aria2' && answers.aria2) {
@@ -94,6 +100,14 @@ async function askSetupAnswers (current: ModomoUserConfig, defaultStorageRoot: s
   })
 
   const aria2: Aria2RpcConfig = {}
+  let downloadProxy: string | undefined
+  if (downloadEngine === 'builtin') {
+    const proxy = await input({
+      message: t('setupDownloadProxy'),
+      default: current.download?.proxy ?? '',
+    })
+    if (proxy.trim()) downloadProxy = proxy.trim()
+  }
   if (downloadEngine === 'aria2') {
     aria2.host = trimOrDefault(
       await input({
@@ -155,6 +169,7 @@ async function askSetupAnswers (current: ModomoUserConfig, defaultStorageRoot: s
   return {
     storageRoot,
     downloadEngine,
+    downloadProxy,
     aria2: downloadEngine === 'aria2' ? aria2 : undefined,
     webHost,
     webPort,
